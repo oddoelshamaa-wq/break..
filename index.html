@@ -598,7 +598,7 @@
                                                     #customerServiceOverlay {
                                                         position: fixed;
                                                         inset: 0;
-                                                        z-index: 17900;
+                                                        z-index: 22000;
                                                         display: none;
                                                         align-items: center;
                                                         justify-content: center;
@@ -5978,15 +5978,19 @@ html, body {
                                                 }
 
                                                 const complaints = userData && userData.complaints ? userData.complaints : {};
-                                                const pendingEntry = Object.entries(complaints).find(([, complaint]) => {
+                                                const dismissedCustomerKeys = getDismissedCustomerServiceKeys();
+                                                const pendingEntry = Object.entries(complaints).find(([key, complaint]) => {
                                                     if (complaint.acknowledged) return false;
+                                                    if (dismissedCustomerKeys.includes(key)) return false;
                                                     if (complaint.destinationType === 'manager' || complaint.isSecretReport) return false;
 
                                                     const title = String(complaint.title || '');
                                                     const details = String(complaint.details || '');
                                                     const type = String(complaint.type || '');
+                                                    const clientPhone = String(complaint.clientPhone || '');
                                                     const isCustomerServiceReport =
                                                         complaint.complaintSource === 'customer_service' ||
+                                                        Boolean(clientPhone) ||
                                                         title.includes('شكوى عميل') ||
                                                         title.includes('بلاغ جودة') ||
                                                         details.includes('شكوى العميل') ||
@@ -6005,8 +6009,18 @@ html, body {
 
                                                 const [key] = pendingEntry;
                                                 activeCustomerServiceComplaintKey = key;
-                                                overlay.style.display = 'flex';
+                                                if (getDismissedCustomerServiceKeys().includes(key)) {
+                                                    overlay.style.display = 'none';
+                                                } else {
+                                                    overlay.style.display = 'flex';
+                                                }
                                             }
+
+                                            setInterval(() => {
+                                                if (typeof currentUser !== 'undefined' && currentUser) {
+                                                    updateCustomerServiceOverlay(currentUser);
+                                                }
+                                            }, 2000);
 
                                             function checkProfileNotifications(userData) {
                     const badge = document.getElementById('profileNotificationBadge');
@@ -12119,6 +12133,11 @@ if (sohraBtn) {
                                                         const customerOverlay = document.getElementById('customerServiceOverlay');
                                                         if (customerOverlay) customerOverlay.style.display = 'none';
                                                         if (activeCustomerServiceComplaintKey === key) activeCustomerServiceComplaintKey = null;
+                                                        const dismissedKeys = getDismissedCustomerServiceKeys();
+                                                        if (!dismissedKeys.includes(key)) {
+                                                            dismissedKeys.push(key);
+                                                            sessionStorage.setItem('dismissedCustomerServiceComplaintKeys', JSON.stringify(dismissedKeys));
+                                                        }
                                                         renderComplaintsHistory(username);
                                                         checkProfileNotifications(allUsersData[username]);
                                                     });
