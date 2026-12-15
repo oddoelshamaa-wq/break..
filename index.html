@@ -620,6 +620,75 @@
                                                         max-height: 88vh;
                                                         object-fit: contain;
                                                     }
+                                                    .police-complaint-card {
+                                                        min-height: 260px;
+                                                        display: flex;
+                                                        align-items: center;
+                                                        justify-content: center;
+                                                        flex-direction: column;
+                                                        text-align: center;
+                                                        background: rgba(2, 6, 23, 0.94);
+                                                        border: 2px solid rgba(255, 255, 255, 0.18);
+                                                        box-shadow:
+                                                            -18px 0 55px rgba(59, 130, 246, 0.65),
+                                                            18px 0 55px rgba(244, 63, 94, 0.65);
+                                                        animation: police-card-flash 1s steps(1, end) infinite;
+                                                    }
+                                                    .police-complaint-card::before,
+                                                    .police-complaint-card::after {
+                                                        content: "";
+                                                        position: absolute;
+                                                        top: 0;
+                                                        bottom: 0;
+                                                        width: 50%;
+                                                        opacity: 0;
+                                                        filter: blur(22px);
+                                                        pointer-events: none;
+                                                        animation: police-side-flash 1s infinite;
+                                                    }
+                                                    .police-complaint-card::before {
+                                                        left: 0;
+                                                        background: radial-gradient(circle at 25% 40%, rgba(59, 130, 246, 0.95), transparent 55%);
+                                                    }
+                                                    .police-complaint-card::after {
+                                                        right: 0;
+                                                        background: radial-gradient(circle at 75% 40%, rgba(244, 63, 94, 0.95), transparent 55%);
+                                                        animation-delay: 0.5s;
+                                                    }
+                                                    @keyframes police-side-flash {
+                                                        0%, 49% { opacity: 0.9; }
+                                                        50%, 100% { opacity: 0.12; }
+                                                    }
+                                                    @keyframes police-card-flash {
+                                                        0%, 49% {
+                                                            border-color: rgba(96, 165, 250, 0.95);
+                                                            box-shadow:
+                                                                -26px 0 70px rgba(59, 130, 246, 0.95),
+                                                                26px 0 70px rgba(244, 63, 94, 0.18);
+                                                        }
+                                                        50%, 100% {
+                                                            border-color: rgba(251, 113, 133, 0.95);
+                                                            box-shadow:
+                                                                -26px 0 70px rgba(59, 130, 246, 0.18),
+                                                                26px 0 70px rgba(244, 63, 94, 0.95);
+                                                        }
+                                                    }
+                                                    .police-complaint-message {
+                                                        position: relative;
+                                                        z-index: 2;
+                                                        padding: 28px;
+                                                    }
+                                                    .police-complaint-message h2 {
+                                                        margin: 0 0 8px;
+                                                        color: #fff;
+                                                        font-size: 1.7rem;
+                                                        text-shadow: 0 0 18px rgba(255, 255, 255, 0.7);
+                                                    }
+                                                    .police-complaint-message p {
+                                                        margin: 0;
+                                                        color: #cbd5e1;
+                                                        font-weight: 700;
+                                                    }
                                                     #customerServiceOverlayClose {
                                                         position: absolute;
                                                         top: 10px;
@@ -3432,14 +3501,14 @@ html, body {
                                             </div>
 
                                             <div id="deductionOverlay" role="dialog" aria-modal="true" aria-label="تنبيه خصم إداري">
-                                                <div class="deduction-overlay-card">
+                                                <div class="deduction-overlay-card police-complaint-card">
                                                     <button id="deductionOverlayClose" type="button" onclick="dismissDeductionOverlay()" aria-label="إغلاق التنبيه">✕</button>
                                                     <img src="./assets/deduction-alert.webp" alt="إنذار إداري بخصم">
                                                 </div>
                                             </div>
 
                                             <div id="customerServiceOverlay" role="dialog" aria-modal="true" aria-label="تنبيه شكوى خدمة العملاء">
-                                                <div class="customer-service-overlay-card">
+                                                <div class="customer-service-overlay-card police-complaint-card">
                                                     <button id="customerServiceOverlayClose" type="button" onclick="dismissCustomerServiceOverlay()" aria-label="إغلاق تنبيه خدمة العملاء">✕</button>
                                                     <img src="./assets/customer-service-alert.webp?v=202612121946" alt="إشعار شكوى خدمة العملاء">
                                                 </div>
@@ -5868,8 +5937,14 @@ html, body {
                                                     stopComplaintSoundLoop();
                                                     return;
                                                 }
-                                                const unreadCount = Object.values(currentUser.complaints).filter(c => !c.acknowledged).length;
-                                                if (unreadCount === 0) {
+                                                const dismissedKeys = [
+                                                    ...getDismissedDeductionKeys(),
+                                                    ...getDismissedCustomerServiceKeys()
+                                                ];
+                                                const undismissedEntries = Object.entries(currentUser.complaints).filter(([key, complaint]) =>
+                                                    !complaint.acknowledged && !dismissedKeys.includes(key)
+                                                );
+                                                if (undismissedEntries.length === 0) {
                                                     stopComplaintSoundLoop();
                                                     return;
                                                 }
@@ -5909,6 +5984,7 @@ html, body {
                                             function dismissDeductionOverlay() {
                                                 const overlay = document.getElementById('deductionOverlay');
                                                 if (overlay) overlay.style.display = 'none';
+                                                if (typeof stopComplaintSoundLoop === 'function') stopComplaintSoundLoop();
                                                 if (!activeDeductionComplaintKey) return;
 
                                                 const dismissedKeys = getDismissedDeductionKeys();
@@ -5959,6 +6035,7 @@ html, body {
                                             function dismissCustomerServiceOverlay() {
                                                 const overlay = document.getElementById('customerServiceOverlay');
                                                 if (overlay) overlay.style.display = 'none';
+                                                if (typeof stopComplaintSoundLoop === 'function') stopComplaintSoundLoop();
                                                 if (!activeCustomerServiceComplaintKey) return;
 
                                                 const dismissedKeys = getDismissedCustomerServiceKeys();
